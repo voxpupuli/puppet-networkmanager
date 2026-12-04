@@ -80,36 +80,38 @@ class Puppet::Provider::NetworkmanagerConnection::NetworkmanagerConnection < Pup
   unless const_defined?(:PROPERTY_MAP, false)
     PROPERTY_MAP = {
       device: 'connection.interface-name',
+      autoconnect: 'connection.autoconnect',
+      autoconnect_priority: 'connection.autoconnect-priority',
       ipv4_method: 'ipv4.method',
       ipv4_addresses: 'ipv4.addresses',
       ipv4_dns: 'ipv4.dns',
       ipv4_dns_search: 'ipv4.dns-search',
       ipv4_gateway: 'ipv4.gateway',
       ipv4_routes: 'ipv4.routes',
+      ipv4_never_default: 'ipv4.never-default',
       ipv6_method: 'ipv6.method',
       ipv6_addresses: 'ipv6.addresses',
       ipv6_dns: 'ipv6.dns',
       ipv6_dns_search: 'ipv6.dns-search',
       ipv6_gateway: 'ipv6.gateway',
       ipv6_routes: 'ipv6.routes',
+      ipv6_never_default: 'ipv6.never-default',
     }.freeze
   end
 
   # Creates a persistent NetworkManager profile and applies its settings.
   #
-  # @param context [Puppet::ResourceApi::BaseContext] The context for logging.
+  # @param _context [Puppet::ResourceApi::BaseContext] Unused context.
   # @param name [String] The connection profile name.
   # @param resource [Hash] Desired resource values.
   # @return [void]
   #
-  def create_connection(context, name, resource)
+  def create_connection(_context, name, resource)
     type = resource[:type]
     raise Puppet::Error, "Connection '#{name}' requires 'type' when creating a new profile" unless type
 
-    args = ['connection', 'add', 'con-name', name, 'type', type]
-    args += ['ifname', resource[:device]] if resource[:device]
-    nmcli(*args)
-    apply_connection_settings(context, name, resource)
+    validate_routes!(name, resource)
+    nmcli('connection', 'add', 'con-name', name, 'type', type, *connection_settings(resource))
   end
 
   # Updates settings on an existing NetworkManager profile.
@@ -132,7 +134,7 @@ class Puppet::Provider::NetworkmanagerConnection::NetworkmanagerConnection < Pup
     nmcli('connection', 'delete', name)
   end
 
-  # Converts managed resource attributes into `nmcli connection modify` arguments.
+  # Applies managed resource attributes to an existing profile.
   #
   # @param context [Puppet::ResourceApi::BaseContext] The context for logging.
   # @param name [String] The connection profile name.
@@ -141,19 +143,30 @@ class Puppet::Provider::NetworkmanagerConnection::NetworkmanagerConnection < Pup
   #
   def apply_connection_settings(context, name, resource)
     validate_routes!(name, resource)
-    modifications = []
-
-    PROPERTY_MAP.each do |key, nmcli_key|
-      next unless resource.key?(key)
-
-      value = normalize_setting_value(resource[key])
-      modifications += [nmcli_key, value]
-    end
+    modifications = connection_settings(resource)
 
     return if modifications.empty?
 
     nmcli('connection', 'modify', name, *modifications)
     maybe_reapply_connection(context, name, resource)
+  end
+
+  # Converts managed resource attributes into nmcli property/value arguments.
+  #
+  # @param resource [Hash] Desired resource values.
+  # @return [Array<String>] Property/value arguments for connection add or modify.
+  #
+  def connection_settings(resource)
+    settings = []
+
+    PROPERTY_MAP.each do |key, nmcli_key|
+      next unless resource.key?(key)
+
+      value = normalize_setting_value(resource[key])
+      settings += [nmcli_key, value]
+    end
+
+    settings
   end
 
   # Validates IPv4 and IPv6 route declarations before writing them.
@@ -300,6 +313,38 @@ class Puppet::Provider::NetworkmanagerConnection::NetworkmanagerConnection < Pup
     value.is_a?(Array) ? value.join(',') : value.to_s
   end
 
+  # Converts a NetworkManager property value from 'yes' or 'no' to a Boolean.
+  #
+  # @param data [Hash] NetworkManager property values keyed by property name.
+  # @param property [String] The NetworkManager property to convert.
+  # @return [Boolean] True for 'yes', false for 'no'.
+  # @raise [Puppet::Error] If the property is missing or has an unexpected value.
+  #
+  def parse_boolean(data, property)
+    value = data[property]
+
+    case value
+    when 'yes' then true
+    when 'no'  then false
+    else
+      raise Puppet::Error, "Unexpected value #{value.inspect} for '#{property}' (expected yes or no)"
+    end
+  end
+
+  # Converts a NetworkManager property value to an Integer.
+  #
+  # @param data [Hash] NetworkManager property values keyed by property name.
+  # @param property [String] The NetworkManager property to convert.
+  # @return [Integer] The parsed integer value.
+  # @raise [Puppet::Error] If the property is missing or is not a valid integer.
+  #
+  def parse_integer(data, property)
+    value = data[property]
+    Integer(value, 10)
+  rescue ArgumentError, TypeError
+    raise Puppet::Error, "Unexpected value #{value.inspect} for '#{property}' (expected an integer)"
+  end
+
   # Formats one route hash for the nmcli route syntax.
   #
   # @param entry [Hash] Route declaration.
@@ -433,18 +478,22 @@ class Puppet::Provider::NetworkmanagerConnection::NetworkmanagerConnection < Pup
       name: connection,
       type: data['connection.type'],
       device: data['connection.interface-name'],
+      autoconnect: parse_boolean(data, 'connection.autoconnect'),
+      autoconnect_priority: parse_integer(data, 'connection.autoconnect-priority'),
       ipv4_method: data['ipv4.method'],
       ipv4_addresses: split_profile_list(data['ipv4.addresses']),
       ipv4_dns: split_profile_list(data['ipv4.dns']),
       ipv4_dns_search: split_profile_list(data['ipv4.dns-search']),
       ipv4_gateway: data['ipv4.gateway'],
       ipv4_routes: parse_routes(data['ipv4.routes']),
+      ipv4_never_default: parse_boolean(data, 'ipv4.never-default'),
       ipv6_method: data['ipv6.method'],
       ipv6_addresses: split_profile_list(data['ipv6.addresses']),
       ipv6_dns: split_profile_list(data['ipv6.dns']),
       ipv6_dns_search: split_profile_list(data['ipv6.dns-search']),
       ipv6_gateway: data['ipv6.gateway'],
       ipv6_routes: parse_routes(data['ipv6.routes']),
+      ipv6_never_default: parse_boolean(data, 'ipv6.never-default'),
       general_state: normalize_general_state(data['GENERAL.STATE']),
     }
   rescue Puppet::ExecutionFailure => e
