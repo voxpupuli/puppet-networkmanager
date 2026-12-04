@@ -158,6 +158,23 @@ networkmanager_connection { 'ipv6-lan':
 }
 ```
 
+### Dummy interface
+
+Dummy interfaces provide virtual network devices without a physical
+connection. They are useful for assigning stable service addresses
+or router IDs independently of physical network interfaces.
+
+```puppet
+networkmanager_connection { 'dummy0':
+  ensure         => present,
+  type           => 'dummy',
+  device         => 'dummy0',
+  ipv4_method    => 'manual',
+  ipv4_addresses => ['192.0.2.1/32'],
+  ipv6_method    => 'disabled',
+}
+```
+
 ### Remove a connection
 
 ```puppet

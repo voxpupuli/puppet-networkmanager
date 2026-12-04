@@ -36,7 +36,7 @@ Puppet::ResourceApi.register_type(
     },
 
     type: {
-      type: 'Enum[ethernet, "802-3-ethernet", loopback, wifi, vpn, bridge, bond, vlan]',
+      type: 'Enum[ethernet, "802-3-ethernet", loopback, dummy, wifi, vpn, bridge, bond, vlan]',
       desc: 'The type of the connection (e.g., ethernet, wifi, vpn).',
     },
 
