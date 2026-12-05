@@ -39,6 +39,42 @@ module PuppetX
           fields.last << '\\' if escaped
           fields
         end
+
+        # Lists NetworkManager connections by name, optionally limited to active connections.
+        # This method executes the `nmcli connection show` command.
+        #
+        # @param active_only [Boolean] Return only active connections when true; all connections by default.
+        # @return [Array<String>] An array of connection names.
+        #
+        # @example List profile names
+        #   list_connections
+        #
+        def list_connections(active_only: false)
+          args = %w[-t -f name connection show]
+          args << '--active' if active_only
+
+          nmcli(*args).each_line.filter_map do |line|
+            next if line.chomp.empty?
+
+            parse_tabular_row(line).first
+          end
+        end
+
+        # Executes the `nmcli` command with the specified arguments.
+        # This method uses Puppet's `Puppet::Util::Execution.execute` to run the command.
+        #
+        # @param args [Array<String>] The arguments to pass to `nmcli`.
+        # @return [String] The output of the command.
+        #
+        # @example Run nmcli with argv arguments
+        #   nmcli('connection', 'show', 'lan0')
+        #
+        def nmcli(*args)
+          command = Puppet::Util.which('nmcli')
+          raise Puppet::Error, 'Unable to find nmcli in PATH' unless command
+
+          Puppet::Util::Execution.execute([command] + args)
+        end
       end
     end
   end

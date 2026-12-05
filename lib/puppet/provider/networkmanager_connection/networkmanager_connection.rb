@@ -10,6 +10,8 @@ require 'ipaddr'
 # It supports fetching, creating, updating, and deleting NetworkManager connections.
 #
 class Puppet::Provider::NetworkmanagerConnection::NetworkmanagerConnection < Puppet::ResourceApi::SimpleProvider
+  include PuppetX::Voxpupuli::Networkmanager::Nmcli
+
   # The `get` method retrieves the current state of NetworkManager connections.
   # It is called by Puppet to determine the "is" state of resources.
   #
@@ -438,22 +440,6 @@ class Puppet::Provider::NetworkmanagerConnection::NetworkmanagerConnection < Pup
     end
   end
 
-  # Lists all available NetworkManager connections by name.
-  # This method executes the `nmcli connection show` command.
-  #
-  # @return [Array<String>] An array of connection names.
-  #
-  # @example List profile names
-  #   list_connections
-  #
-  def list_connections
-    nmcli('-t', '-f', 'name', 'connection', 'show').each_line.filter_map do |line|
-      next if line.chomp.empty?
-
-      PuppetX::Voxpupuli::Networkmanager::Nmcli.parse_tabular_row(line).first
-    end
-  end
-
   # Fetches detailed information about a specific NetworkManager connection.
   # This method executes the `nmcli connection show <connection>` command.
   #
@@ -501,21 +487,5 @@ class Puppet::Provider::NetworkmanagerConnection::NetworkmanagerConnection < Pup
 
     # Return `nil` if the `nmcli` command fails for this connection.
     nil
-  end
-
-  # Executes the `nmcli` command with the specified arguments.
-  # This method uses Puppet's `Puppet::Util::Execution.execute` to run the command.
-  #
-  # @param args [Array<String>] The arguments to pass to `nmcli`.
-  # @return [String] The output of the command.
-  #
-  # @example Run nmcli with argv arguments
-  #   nmcli('connection', 'show', 'lan0')
-  #
-  def nmcli(*args)
-    command = Puppet::Util.which('nmcli')
-    raise Puppet::Error, 'Unable to find nmcli in PATH' unless command
-
-    Puppet::Util::Execution.execute([command] + args)
   end
 end
