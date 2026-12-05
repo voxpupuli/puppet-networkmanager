@@ -144,4 +144,22 @@ describe 'networkmanager_connection resource' do
       expect(result.exit_code).to eq 10
     end
   end
+
+  context "when IP methods aren't specified" do
+    it 'uses NetworkManager defaults' do
+      apply_manifest(<<~PUPPET, catch_failures: true)
+        networkmanager_connection { '#{test_profile[:connection]}':
+          ensure => present,
+          type   => bridge,
+          device => '#{test_profile[:interface]}',
+        }
+      PUPPET
+
+      methods = shell(
+        "nmcli -g ipv4.method,ipv6.method connection show '#{test_profile[:connection]}'",
+      ).stdout.lines.map(&:strip)
+
+      expect(methods).to eq(%w[auto auto])
+    end
+  end
 end
