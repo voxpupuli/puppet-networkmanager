@@ -181,6 +181,20 @@ RSpec.describe Puppet::Provider::NetworkmanagerConnection::NetworkmanagerConnect
   end
 
   describe '#set' do
+    it 'requires a type when creating a connection' do
+      expect do
+        provider.set(context, {
+                       'home' => {
+                         is: {},
+                         should: {
+                           name: 'home',
+                           ensure: 'present',
+                         },
+                       },
+                     })
+      end.to raise_error(Puppet::Error, %r{requires 'type'})
+    end
+
     it 'creates a connection when resource is absent' do
       expect(context).to receive(:notice).with("Creating 'home'")
       expect(provider).to receive(:nmcli).with('connection', 'add', 'con-name', 'home', 'type', 'wifi', 'ifname', 'wlan0')
