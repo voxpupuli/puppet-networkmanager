@@ -486,14 +486,14 @@ class Puppet::Provider::NetworkmanagerConnection::NetworkmanagerConnection < Pup
       ipv4_dns_search: split_profile_list(data['ipv4.dns-search']),
       ipv4_gateway: data['ipv4.gateway'],
       ipv4_routes: parse_routes(data['ipv4.routes']),
-      ipv4_never_default: parse_boolean(data, 'ipv4.never-default'),
+      ipv4_never_default: data.key?('ipv4.never-default') ? parse_boolean(data, 'ipv4.never-default') : nil,
       ipv6_method: data['ipv6.method'],
       ipv6_addresses: split_profile_list(data['ipv6.addresses']),
       ipv6_dns: split_profile_list(data['ipv6.dns']),
       ipv6_dns_search: split_profile_list(data['ipv6.dns-search']),
       ipv6_gateway: data['ipv6.gateway'],
       ipv6_routes: parse_routes(data['ipv6.routes']),
-      ipv6_never_default: parse_boolean(data, 'ipv6.never-default'),
+      ipv6_never_default: data.key?('ipv6.never-default') ? parse_boolean(data, 'ipv6.never-default') : nil,
       general_state: normalize_general_state(data['GENERAL.STATE']),
     }
   rescue Puppet::ExecutionFailure => e
