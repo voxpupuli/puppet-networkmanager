@@ -379,7 +379,7 @@ Additional static IPv6 routes with optional preferred source addresses. Do not d
 
 ##### `type`
 
-Data type: `Enum[ethernet, "802-3-ethernet", loopback, wifi, vpn, bridge, bond, vlan]`
+Data type: `Enum[ethernet, "802-3-ethernet", loopback, dummy, wifi, vpn, bridge, bond, vlan]`
 
 The type of the connection (e.g., ethernet, wifi, vpn).
 
