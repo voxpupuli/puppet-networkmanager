@@ -180,9 +180,25 @@ RSpec.describe Puppet::Provider::NetworkmanagerConnection::NetworkmanagerConnect
 
   describe '#list_connections' do
     it 'filters blank entries from nmcli output' do
-      allow(provider).to receive(:nmcli).with('-t', '-f', 'name', 'connection', 'show').and_return("foo\n\n bar \n\n")
+      allow(provider).to receive(:nmcli).with('-t', '-f', 'name', 'connection', 'show').and_return("foo\n\nbar\n\n")
 
       expect(provider.send(:list_connections)).to eq(%w[foo bar])
+    end
+
+    it 'preserves spaces belonging to profile names' do
+      allow(provider).to receive(:nmcli).with('-t', '-f', 'name', 'connection', 'show').and_return(" bar \n")
+
+      expect(provider.send(:list_connections)).to eq([' bar '])
+    end
+
+    it 'decodes escaped colons and backslashes in profile names' do
+      # A single-quoted heredoc preserves nmcli's escaping literally.
+      allow(provider).to receive(:nmcli).with('-t', '-f', 'name', 'connection', 'show').and_return(<<~'OUTPUT')
+        office\:wired
+        office\\wired
+      OUTPUT
+
+      expect(provider.send(:list_connections)).to eq(['office:wired', 'office\\wired'])
     end
   end
 

@@ -17,8 +17,8 @@ describe :nm_all_connections, type: :fact do
 
   it 'returns parsed network connections' do
     allow(Facter::Core::Execution).to receive(:execute)
-      .with('nmcli -t -f name,uuid,type,autoconnect,autoconnect-priority,readonly,dbus-path,active,device,state,active-path,filename con show')
-      .and_return("foo:123:ethernet:yes:0:no:/dbus/1:yes:eth0:activated:/active/1:/etc/foo.nmconnection\n")
+      .with('nmcli -t -f uuid,name,type,autoconnect,autoconnect-priority,readonly,dbus-path,active,device,state,active-path,filename con show')
+      .and_return("123:foo:ethernet:yes:0:no:/dbus/1:yes:eth0:activated:/active/1:/etc/foo.nmconnection\n")
 
     expect(fact.value).to eq(
       {
@@ -39,25 +39,60 @@ describe :nm_all_connections, type: :fact do
     )
   end
 
-  it 'keeps fields intact when the final value contains a colon' do
+  it 'decodes an escaped colon in the final filename field' do
     allow(Facter::Core::Execution).to receive(:execute)
-      .with('nmcli -t -f name,uuid,type,autoconnect,autoconnect-priority,readonly,dbus-path,active,device,state,active-path,filename con show')
-      .and_return("foo:123:ethernet:yes:0:no:/dbus/1:yes:eth0:activated:/active/1:/etc/foo:profile.nmconnection\n")
+      .with('nmcli -t -f uuid,name,type,autoconnect,autoconnect-priority,readonly,dbus-path,active,device,state,active-path,filename con show')
+      .and_return(<<~'OUTPUT')
+        123:foo:ethernet:yes:0:no:/dbus/1:yes:eth0:activated:/active/1:/etc/foo\:profile.nmconnection
+      OUTPUT
 
     expect(fact.value['foo']['filename']).to eq('/etc/foo:profile.nmconnection')
   end
 
+  it 'decodes profile names without shifting subsequent columns' do
+    # These are literal nmcli output rows, including its escape characters.
+    allow(Facter::Core::Execution).to receive(:execute)
+      .with('nmcli -t -f uuid,name,type,autoconnect,autoconnect-priority,readonly,dbus-path,active,device,state,active-path,filename con show')
+      .and_return(<<~'OUTPUT')
+        123:office\:wired:ethernet:yes:0:no:/dbus/1:yes:eth0:activated:/active/1:/etc/colon.nmconnection
+        456:office\\wired:ethernet:no:0:no:/dbus/2:no::::
+      OUTPUT
+
+    expect(PuppetX::Voxpupuli::Networkmanager::Facts::AllConnections).to receive(:fetch_connection_details).with('office:wired')
+    expect(PuppetX::Voxpupuli::Networkmanager::Facts::AllConnections).to receive(:fetch_connection_details).with('office\\wired')
+
+    connections = fact.value
+    expect(connections.keys).to eq(['office:wired', 'office\\wired'])
+    expect(connections['office:wired']).to include('uuid' => '123', 'type' => 'ethernet', 'filename' => '/etc/colon.nmconnection')
+    expect(connections['office\\wired']).to include('uuid' => '456', 'type' => 'ethernet', 'autoconnect' => false, 'active' => false)
+    expect(connections['office\\wired']).not_to have_key('filename')
+  end
+
+  it 'preserves spaces in the first profile name when Facter strips command output' do
+    # Facter strips leading and trailing whitespace from stdout.
+    output = "123: office :ethernet:no:0:no:/dbus/1:no::::\n"
+    allow(Facter::Core::Execution).to receive(:execute)
+      .with('nmcli -t -f uuid,name,type,autoconnect,autoconnect-priority,readonly,dbus-path,active,device,state,active-path,filename con show')
+      .and_return(output.strip)
+
+    expect(PuppetX::Voxpupuli::Networkmanager::Facts::AllConnections).to receive(:fetch_connection_details).with(' office ')
+
+    connections = fact.value
+    expect(connections.keys).to eq([' office '])
+    expect(connections[' office ']).to include('uuid' => '123', 'type' => 'ethernet')
+  end
+
   it 'skips blank lines in nmcli output' do
     allow(Facter::Core::Execution).to receive(:execute)
-      .with('nmcli -t -f name,uuid,type,autoconnect,autoconnect-priority,readonly,dbus-path,active,device,state,active-path,filename con show')
-      .and_return("\nfoo:123:ethernet:yes:0:no:/dbus/1:yes:eth0:activated:/active/1:/etc/foo.nmconnection\n\n")
+      .with('nmcli -t -f uuid,name,type,autoconnect,autoconnect-priority,readonly,dbus-path,active,device,state,active-path,filename con show')
+      .and_return("\n123:foo:ethernet:yes:0:no:/dbus/1:yes:eth0:activated:/active/1:/etc/foo.nmconnection\n\n")
 
     expect(fact.value.keys).to eq(['foo'])
   end
 
   it 'returns an empty hash when nmcli returns no connections' do
     allow(Facter::Core::Execution).to receive(:execute)
-      .with('nmcli -t -f name,uuid,type,autoconnect,autoconnect-priority,readonly,dbus-path,active,device,state,active-path,filename con show')
+      .with('nmcli -t -f uuid,name,type,autoconnect,autoconnect-priority,readonly,dbus-path,active,device,state,active-path,filename con show')
       .and_return('')
 
     expect(fact.value).to eq({})
@@ -76,14 +111,14 @@ describe :nm_all_connections, type: :fact do
   end
 
   it 'loads helpers from the PuppetX namespace' do
-    expect(PuppetX::Networkmanager::Facts::AllConnections).to respond_to(:fetch_connection_details)
-    expect(PuppetX::Networkmanager::Facts::AllConnections).to respond_to(:split_profile_list)
+    expect(PuppetX::Voxpupuli::Networkmanager::Facts::AllConnections).to respond_to(:fetch_connection_details)
+    expect(PuppetX::Voxpupuli::Networkmanager::Facts::AllConnections).to respond_to(:split_profile_list)
   end
 
   it 'parses provider-settable profile fields' do
     allow(Facter::Core::Execution).to receive(:execute)
-      .with('nmcli -t -f name,uuid,type,autoconnect,autoconnect-priority,readonly,dbus-path,active,device,state,active-path,filename con show')
-      .and_return("foo:123:ethernet:yes:0:no:/dbus/1:yes:eth0:activated:/active/1:/etc/foo.nmconnection\n")
+      .with('nmcli -t -f uuid,name,type,autoconnect,autoconnect-priority,readonly,dbus-path,active,device,state,active-path,filename con show')
+      .and_return("123:foo:ethernet:yes:0:no:/dbus/1:yes:eth0:activated:/active/1:/etc/foo.nmconnection\n")
 
     allow(Facter::Core::Execution).to receive(:execute)
       .with('nmcli -t connection show foo')

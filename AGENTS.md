@@ -39,7 +39,7 @@ and the Vox Pupuli
   ~> Class['networkmanager::service']
   ```
 
-- Put shared Ruby implementation under `lib/puppet_x/networkmanager`.
+- Put shared Ruby implementation under `lib/puppet_x/voxpupuli/networkmanager`.
 - Keep Facter files focused on fact registration and use `PuppetX` helpers for
   reusable logic. Do not define helper methods on `Object`.
 - Use argv arrays for command execution wherever possible. If a string command

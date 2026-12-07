@@ -36,6 +36,43 @@ describe :nm_all_devices, type: :fact do
     )
   end
 
+  it 'decodes connection names without shifting subsequent columns' do
+    allow(Facter::Core::Execution).to receive(:execute)
+      .with('nmcli -t -e yes -c no -f device,type,state,ip4-connectivity,ip6-connectivity,dbus-path,connection,con-uuid,con-path device')
+      .and_return(<<~'OUTPUT')
+        eth0:ethernet:connected:full:full:/dbus/dev0:office\:wired:uuid-1:/dbus/con0
+        eth1:ethernet:connected:full:full:/dbus/dev1:office\\wired:uuid-2:/dbus/con1
+      OUTPUT
+
+    devices = fact.value
+    expect(devices['eth0']).to include('connection' => 'office:wired', 'con_uuid' => 'uuid-1', 'con_path' => '/dbus/con0')
+    expect(devices['eth1']).to include('connection' => 'office\\wired', 'con_uuid' => 'uuid-2', 'con_path' => '/dbus/con1')
+  end
+
+  it 'preserves spaces in connection names' do
+    allow(Facter::Core::Execution).to receive(:execute)
+      .with('nmcli -t -e yes -c no -f device,type,state,ip4-connectivity,ip6-connectivity,dbus-path,connection,con-uuid,con-path device')
+      .and_return("eth0:ethernet:connected:full:full:/dbus/dev0: office :uuid-1:/dbus/con0\n")
+
+    expect(fact.value['eth0']['connection']).to eq(' office ')
+  end
+
+  it 'omits empty trailing connection fields for a disconnected device' do
+    allow(Facter::Core::Execution).to receive(:execute)
+      .with('nmcli -t -e yes -c no -f device,type,state,ip4-connectivity,ip6-connectivity,dbus-path,connection,con-uuid,con-path device')
+      .and_return("eth0:ethernet:disconnected:none:none:/dbus/dev0:::\n")
+
+    expect(fact.value).to eq(
+      'eth0' => {
+        'type' => 'ethernet',
+        'state' => 'disconnected',
+        'ip4_connectivity' => 'none',
+        'ip6_connectivity' => 'none',
+        'dbus_path' => '/dbus/dev0',
+      },
+    )
+  end
+
   it 'skips blank lines in nmcli output' do
     allow(Facter::Core::Execution).to receive(:execute)
       .with('nmcli -t -e yes -c no -f device,type,state,ip4-connectivity,ip6-connectivity,dbus-path,connection,con-uuid,con-path device')
