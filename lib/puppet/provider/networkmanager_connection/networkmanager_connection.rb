@@ -101,7 +101,10 @@ class Puppet::Provider::NetworkmanagerConnection::NetworkmanagerConnection < Pup
   # @return [void]
   #
   def create_connection(context, name, resource)
-    args = ['connection', 'add', 'con-name', name, 'type', resource.fetch(:type)]
+    type = resource[:type]
+    raise Puppet::Error, "Connection '#{name}' requires 'type' when creating a new profile" unless type
+
+    args = ['connection', 'add', 'con-name', name, 'type', type]
     args += ['ifname', resource[:device]] if resource[:device]
     nmcli(*args)
     apply_connection_settings(context, name, resource)

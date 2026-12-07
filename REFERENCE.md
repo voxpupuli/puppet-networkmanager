@@ -326,11 +326,9 @@ The IPv4 gateway address (e.g., "192.168.0.1").
 
 ##### `ipv4_method`
 
-Data type: `Enum[auto, manual, disabled, ignore]`
+Data type: `Optional[Enum[auto, manual, disabled, ignore]]`
 
 The IPv4 configuration method (e.g., auto, manual, disabled, ignore).
-
-Default value: `auto`
 
 ##### `ipv4_routes`
 
@@ -365,11 +363,9 @@ The IPv6 gateway address (e.g., "2001:db8::1").
 
 ##### `ipv6_method`
 
-Data type: `Enum[auto, manual, disabled, ignore]`
+Data type: `Optional[Enum[auto, manual, disabled, ignore]]`
 
 The IPv6 configuration method (e.g., auto, manual, disabled, ignore).
-
-Default value: `auto`
 
 ##### `ipv6_routes`
 
@@ -379,9 +375,9 @@ Additional static IPv6 routes with optional preferred source addresses. Do not d
 
 ##### `type`
 
-Data type: `Enum[ethernet, "802-3-ethernet", loopback, dummy, wifi, vpn, bridge, bond, vlan]`
+Data type: `Optional[Enum[ethernet, "802-3-ethernet", loopback, dummy, wifi, vpn, bridge, bond, vlan]]`
 
-The type of the connection (e.g., ethernet, wifi, vpn).
+The type of the connection (e.g., ethernet, wifi, vpn). Required when creating a new connection.
 
 #### Parameters
 

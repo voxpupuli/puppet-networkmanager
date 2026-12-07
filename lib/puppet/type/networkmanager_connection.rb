@@ -36,8 +36,8 @@ Puppet::ResourceApi.register_type(
     },
 
     type: {
-      type: 'Enum[ethernet, "802-3-ethernet", loopback, dummy, wifi, vpn, bridge, bond, vlan]',
-      desc: 'The type of the connection (e.g., ethernet, wifi, vpn).',
+      type: 'Optional[Enum[ethernet, "802-3-ethernet", loopback, dummy, wifi, vpn, bridge, bond, vlan]]',
+      desc: 'The type of the connection (e.g., ethernet, wifi, vpn). Required when creating a new connection.',
     },
 
     device: {
@@ -53,9 +53,8 @@ Puppet::ResourceApi.register_type(
     },
 
     ipv4_method: {
-      type:    'Enum[auto, manual, disabled, ignore]',
-      desc:    'The IPv4 configuration method (e.g., auto, manual, disabled, ignore).',
-      default: 'auto',
+      type: 'Optional[Enum[auto, manual, disabled, ignore]]',
+      desc: 'The IPv4 configuration method (e.g., auto, manual, disabled, ignore).',
     },
 
     ipv4_addresses: {
@@ -84,9 +83,8 @@ Puppet::ResourceApi.register_type(
     },
 
     ipv6_method: {
-      type:    'Enum[auto, manual, disabled, ignore]',
-      desc:    'The IPv6 configuration method (e.g., auto, manual, disabled, ignore).',
-      default: 'auto',
+      type: 'Optional[Enum[auto, manual, disabled, ignore]]',
+      desc: 'The IPv6 configuration method (e.g., auto, manual, disabled, ignore).',
     },
 
     ipv6_addresses: {
