@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-require 'puppet_x/networkmanager/facts/all_connections'
+require_relative '../puppet_x/voxpupuli/networkmanager/facts/all_connections'
+require_relative '../puppet_x/voxpupuli/networkmanager/nmcli'
 
 # @summary
 #   Returns a hash of all network connections managed by NetworkManager.
@@ -33,12 +34,13 @@ Facter.add(:nm_all_connections) do
 
   setcode do
     connections = {}
-    nmcli_output = Facter::Core::Execution.execute('nmcli -t -f name,uuid,type,autoconnect,autoconnect-priority,readonly,dbus-path,active,device,state,active-path,filename con show')
+    # Facter strips command output, so keep the profile name away from the first column; the UUID never contains whitespace.
+    nmcli_output = Facter::Core::Execution.execute('nmcli -t -f uuid,name,type,autoconnect,autoconnect-priority,readonly,dbus-path,active,device,state,active-path,filename con show')
 
     nmcli_output.each_line do |line|
-      next if line.strip.empty?
+      next if line.chomp.empty?
 
-      name, uuid, type, autoconnect, autoconnect_priority, readonly, dbus_path, active, device, state, active_path, filename = line.strip.split(':', 12)
+      uuid, name, type, autoconnect, autoconnect_priority, readonly, dbus_path, active, device, state, active_path, filename = PuppetX::Voxpupuli::Networkmanager::Nmcli.parse_tabular_row(line)
 
       connections[name] = {}
       connections[name]['uuid'] = uuid unless uuid.empty?
@@ -55,7 +57,7 @@ Facter.add(:nm_all_connections) do
     end
 
     connections.each do |name, connection|
-      details = PuppetX::Networkmanager::Facts::AllConnections.fetch_connection_details(name)
+      details = PuppetX::Voxpupuli::Networkmanager::Facts::AllConnections.fetch_connection_details(name)
       connection.merge!(details) if details
     end
 

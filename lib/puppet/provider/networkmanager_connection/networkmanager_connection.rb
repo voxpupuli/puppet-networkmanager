@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative '../../../puppet_x/voxpupuli/networkmanager/nmcli'
+
 require 'puppet/resource_api/simple_provider'
 require 'ipaddr'
 
@@ -400,7 +402,11 @@ class Puppet::Provider::NetworkmanagerConnection::NetworkmanagerConnection < Pup
   #   list_connections
   #
   def list_connections
-    nmcli('-t', '-f', 'name', 'connection', 'show').split("\n").map(&:strip).reject(&:empty?)
+    nmcli('-t', '-f', 'name', 'connection', 'show').each_line.filter_map do |line|
+      next if line.chomp.empty?
+
+      PuppetX::Voxpupuli::Networkmanager::Nmcli.parse_tabular_row(line).first
+    end
   end
 
   # Fetches detailed information about a specific NetworkManager connection.

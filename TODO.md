@@ -121,18 +121,25 @@ Possible behaviors:
 
 This is a public behavior decision and should be agreed before implementation.
 
-### 6. Make `nmcli` parsing escape-aware
+### 6. Complete escape-aware `nmcli` parsing
 
-Several parsers split terse `nmcli` output directly on `:` or `,`.
-NetworkManager can escape separators in values, so profile names and more
-complex route attributes can be parsed incorrectly.
+The provider's connection-name listing and the `nm_all_connections` and
+`nm_all_devices` facts now use
+`PuppetX::Voxpupuli::Networkmanager::Nmcli.parse_tabular_row` to decode terse
+tabular output. The shared parser handles escaped colons and backslashes while
+preserving whitespace and empty fields. The connection fact helper also lives
+under the `PuppetX::Voxpupuli::Networkmanager` namespace.
 
-Required improvements:
+Unit tests cover the parser and all three consumers, and acceptance tests exercise
+profile names containing colons and backslashes.
+
+Remaining improvements:
 
 - Use `--terse`, `--escape yes`, and `--colors no` consistently.
-- Implement correct parsing of escaped separators.
+- Review comma-separated list and route parsing for escaped separators.
 - Query only the fields required by each operation.
-- Add parser tests for `\:`, `\\`, whitespace, and multiple route attributes.
+- Add coverage for multiple route attributes. Multiline `key:value` output
+  needs separate handling from terse tabular rows.
 
 ## Facts
 
@@ -167,7 +174,6 @@ Add tests for:
 - Changes to the type of an existing profile.
 - Failure after a successful `connection add`.
 - Failed `device reapply`.
-- Escaped values in terse `nmcli` output.
 - Routes with a metric and source but no next hop.
 - Multiple addresses and a preferred source in an inactive acceptance profile.
 - UUID-based update and deletion behavior.

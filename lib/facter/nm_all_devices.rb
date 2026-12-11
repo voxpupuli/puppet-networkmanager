@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative '../puppet_x/voxpupuli/networkmanager/nmcli'
+
 # @summary
 #   Returns a hash of all network devices managed by NetworkManager.
 #   This fact is only available on Linux systems with NetworkManager installed.
@@ -29,9 +31,9 @@ Facter.add(:nm_all_devices) do
     nmcli_output = Facter::Core::Execution.execute('nmcli -t -e yes -c no -f device,type,state,ip4-connectivity,ip6-connectivity,dbus-path,connection,con-uuid,con-path device')
 
     nmcli_output.each_line do |line|
-      next if line.strip.empty?
+      next if line.chomp.empty?
 
-      device, type, state, ip4_connectivity, ip6_connectivity, dbus_path, connection, con_uuid, con_path = line.strip.split(':', 9)
+      device, type, state, ip4_connectivity, ip6_connectivity, dbus_path, connection, con_uuid, con_path = PuppetX::Voxpupuli::Networkmanager::Nmcli.parse_tabular_row(line)
 
       devices[device] = {}
       devices[device]['type'] = type unless type.empty?
