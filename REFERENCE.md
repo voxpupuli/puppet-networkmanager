@@ -277,6 +277,18 @@ networkmanager_connection { 'lab-lan':
 
 The following properties are available in the `networkmanager_connection` type.
 
+##### `autoconnect`
+
+Data type: `Optional[Boolean]`
+
+Whether or not the connection should be automatically connected by NetworkManager when the resources for the connection are available.
+
+##### `autoconnect_priority`
+
+Data type: `Optional[Integer[-999, 999]]`
+
+Priority used when selecting between connections eligible for automatic activation.
+
 ##### `device`
 
 Data type: `Optional[String]`
@@ -330,6 +342,12 @@ Data type: `Optional[Enum[auto, manual, disabled, ignore]]`
 
 The IPv4 configuration method (e.g., auto, manual, disabled, ignore).
 
+##### `ipv4_never_default`
+
+Data type: `Optional[Boolean]`
+
+Prevent NetworkManager from assigning an IPv4 default route to this connection.
+
 ##### `ipv4_routes`
 
 Data type: `Optional[Array[Struct[{destination => Pattern[/\\A\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\/\\d{1,2}\\z/], Optional[next_hop] => Pattern[/\\A\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\z/], Optional[metric] => Integer[0], Optional[source] => Pattern[/\\A\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\z/]}]]]`
@@ -366,6 +384,12 @@ The IPv6 gateway address (e.g., "2001:db8::1").
 Data type: `Optional[Enum[auto, manual, disabled, ignore]]`
 
 The IPv6 configuration method (e.g., auto, manual, disabled, ignore).
+
+##### `ipv6_never_default`
+
+Data type: `Optional[Boolean]`
+
+Prevent NetworkManager from assigning an IPv6 default route to this connection.
 
 ##### `ipv6_routes`
 

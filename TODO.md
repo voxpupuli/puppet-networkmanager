@@ -25,6 +25,7 @@ identity, validation, and error handling should be addressed.
 - Executes `nmcli` from the provider with argument arrays instead of shell
   command strings.
 - Manages optional connection properties only when they are declared.
+- Supports autoconnect settings, autoconnect priority, and IPv4/IPv6 `never-default`.
 - Supports empty route arrays to remove existing static routes explicitly.
 - Rejects duplicate default-route declarations and manually declared connected
   routes.
@@ -96,19 +97,7 @@ Possible behaviors:
 Automatic recreation changes public and potentially disruptive behavior and
 requires an explicit design decision.
 
-### 4. Roll back failed profile creation
-
-Profile creation currently consists of two operations:
-
-1. `nmcli connection add`
-2. `nmcli connection modify`
-
-If the second operation fails, an incomplete profile remains on the system.
-
-The provider should capture the UUID of the newly created profile and remove
-that exact profile if applying its settings fails.
-
-### 5. Report `reapply` failures
+### 4. Report `reapply` failures
 
 Failures from `nmcli device reapply` are currently written only as debug
 messages. Puppet can report a successful run even though the explicitly
@@ -121,7 +110,7 @@ Possible behaviors:
 
 This is a public behavior decision and should be agreed before implementation.
 
-### 6. Complete escape-aware `nmcli` parsing
+### 5. Complete escape-aware `nmcli` parsing
 
 The provider's connection-name listing and the `nm_all_connections` and
 `nm_all_devices` facts now use
@@ -172,7 +161,6 @@ Add tests for:
 - A route `source` that is not one of the configured local addresses.
 - Duplicate NetworkManager connection names.
 - Changes to the type of an existing profile.
-- Failure after a successful `connection add`.
 - Failed `device reapply`.
 - Routes with a metric and source but no next hop.
 - Multiple addresses and a preferred source in an inactive acceptance profile.
@@ -188,8 +176,6 @@ properties immediately.
 
 ### Connection selection and activation
 
-- `connection.autoconnect`
-- `connection.autoconnect-priority`
 - Explicit and carefully designed profile activation/deactivation
 - Runtime state management separate from persistent profile management
 
@@ -197,7 +183,6 @@ properties immediately.
 
 - IPv4 and IPv6 route tables
 - Policy-routing rules
-- `never-default`
 - Global route metrics
 - Additional supported route attributes
 
@@ -241,16 +226,14 @@ security-sensitive behavior.
 
 1. Define and implement UUID-based profile identity.
 2. Define behavior for connection type changes.
-3. Make profile creation transactional where practical.
-4. Improve `reapply` error handling.
-5. Make all `nmcli` parsing escape-aware.
-6. Optimize and harden the custom facts.
+3. Improve `reapply` error handling.
+4. Make all `nmcli` parsing escape-aware.
+5. Optimize and harden the custom facts.
 
 ### Subsequent feature development
 
-1. Autoconnect settings.
-2. Policy routing and route tables.
-3. DHCP and DNS controls.
-4. Ethernet properties.
-5. VLAN support.
-6. Bridge and bond port support.
+1. Policy routing and route tables.
+2. DHCP and DNS controls.
+3. Ethernet properties.
+4. VLAN support.
+5. Bridge and bond port support.
