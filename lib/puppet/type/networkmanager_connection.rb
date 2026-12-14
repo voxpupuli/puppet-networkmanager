@@ -52,6 +52,16 @@ Puppet::ResourceApi.register_type(
       behaviour: :parameter,
     },
 
+    autoconnect: {
+      type: 'Optional[Boolean]',
+      desc: 'Whether or not the connection should be automatically connected by NetworkManager when the resources for the connection are available.',
+    },
+
+    autoconnect_priority: {
+      type: 'Optional[Integer[-999, 999]]',
+      desc: 'Priority used when selecting between connections eligible for automatic activation.',
+    },
+
     ipv4_method: {
       type: 'Optional[Enum[auto, manual, disabled, ignore]]',
       desc: 'The IPv4 configuration method (e.g., auto, manual, disabled, ignore).',
@@ -82,6 +92,11 @@ Puppet::ResourceApi.register_type(
       desc: 'Additional static IPv4 routes with optional preferred source addresses. Do not declare the connected network from ipv4_addresses or a default route already represented by ipv4_gateway.',
     },
 
+    ipv4_never_default: {
+      type: 'Optional[Boolean]',
+      desc: 'Prevent NetworkManager from assigning an IPv4 default route to this connection.',
+    },
+
     ipv6_method: {
       type: 'Optional[Enum[auto, manual, disabled, ignore]]',
       desc: 'The IPv6 configuration method (e.g., auto, manual, disabled, ignore).',
@@ -110,6 +125,11 @@ Puppet::ResourceApi.register_type(
     ipv6_routes: {
       type: 'Optional[Array[Struct[{destination => String[1], Optional[next_hop] => String[1], Optional[metric] => Integer[0], Optional[source] => String[1]}]]]',
       desc: 'Additional static IPv6 routes with optional preferred source addresses. Do not declare the connected network from ipv6_addresses or a default route already represented by ipv6_gateway.',
+    },
+
+    ipv6_never_default: {
+      type: 'Optional[Boolean]',
+      desc: 'Prevent NetworkManager from assigning an IPv6 default route to this connection.',
     },
 
     general_state: {

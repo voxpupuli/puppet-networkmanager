@@ -17,6 +17,15 @@ RSpec.describe Puppet::Provider::NetworkmanagerConnection::NetworkmanagerConnect
   end
 
   describe '#get' do
+    let(:nmcli_defaults) do
+      <<~OUTPUT
+        connection.autoconnect:yes
+        connection.autoconnect-priority:0
+        ipv4.never-default:no
+        ipv6.never-default:no
+      OUTPUT
+    end
+
     it 'returns all connections when no filter is provided' do
       allow(provider).to receive(:list_connections).and_return(%w[foo bar])
       allow(provider).to receive(:fetch_connection_data).with(context, 'foo').and_return(
@@ -86,9 +95,14 @@ RSpec.describe Puppet::Provider::NetworkmanagerConnection::NetworkmanagerConnect
 
     it 'normalizes general state values into the type enum' do
       allow(provider).to receive(:list_connections).and_return(['foo'])
-      allow(provider).to receive(:nmcli).with('-t', 'connection', 'show', 'foo').and_return(
-        "GENERAL.STATE:100 (connected)\nconnection.type:wifi\nconnection.uuid:123\n",
-      )
+      allow(provider).to receive(:nmcli)
+        .with('-t', 'connection', 'show', 'foo')
+        .and_return(<<~COMMAND_OUTPUT)
+          #{nmcli_defaults.chomp}
+          GENERAL.STATE:100 (connected)
+          connection.type:wifi
+          connection.uuid:123
+        COMMAND_OUTPUT
 
       expect(provider.get(context, 'foo')).to eq([
                                                    {
@@ -96,18 +110,22 @@ RSpec.describe Puppet::Provider::NetworkmanagerConnection::NetworkmanagerConnect
                                                      name: 'foo',
                                                      type: 'wifi',
                                                      device: nil,
+                                                     autoconnect: true,
+                                                     autoconnect_priority: 0,
                                                      ipv4_method: nil,
                                                      ipv4_addresses: nil,
                                                      ipv4_dns: nil,
                                                      ipv4_dns_search: nil,
                                                      ipv4_gateway: nil,
                                                      ipv4_routes: [],
+                                                     ipv4_never_default: false,
                                                      ipv6_method: nil,
                                                      ipv6_addresses: nil,
                                                      ipv6_dns: nil,
                                                      ipv6_dns_search: nil,
                                                      ipv6_gateway: nil,
                                                      ipv6_routes: [],
+                                                     ipv6_never_default: false,
                                                      general_state: 'connected',
                                                    },
                                                  ])
@@ -115,66 +133,64 @@ RSpec.describe Puppet::Provider::NetworkmanagerConnection::NetworkmanagerConnect
 
     it 'reads addresses and dns from connection profile fields' do
       allow(provider).to receive(:list_connections).and_return(['foo'])
-      allow(provider).to receive(:nmcli).with('-t', 'connection', 'show', 'foo').and_return(
-        "ipv4.addresses:192.168.1.10/24,192.168.1.11/24\nipv4.dns:1.1.1.1,8.8.8.8\n",
-      )
+      allow(provider).to receive(:nmcli)
+        .with('-t', 'connection', 'show', 'foo')
+        .and_return(<<~COMMAND_OUTPUT)
+          #{nmcli_defaults.chomp}
+          ipv4.addresses:192.168.1.10/24,192.168.1.11/24
+          ipv4.dns:1.1.1.1,8.8.8.8
+        COMMAND_OUTPUT
 
-      expect(provider.get(context, 'foo')).to eq([
-                                                   {
-                                                     ensure: 'present',
-                                                     name: 'foo',
-                                                     type: nil,
-                                                     device: nil,
-                                                     ipv4_method: nil,
-                                                     ipv4_addresses: ['192.168.1.10/24', '192.168.1.11/24'],
-                                                     ipv4_dns: ['1.1.1.1', '8.8.8.8'],
-                                                     ipv4_dns_search: nil,
-                                                     ipv4_gateway: nil,
-                                                     ipv4_routes: [],
-                                                     ipv6_method: nil,
-                                                     ipv6_addresses: nil,
-                                                     ipv6_dns: nil,
-                                                     ipv6_dns_search: nil,
-                                                     ipv6_gateway: nil,
-                                                     ipv6_routes: [],
-                                                     general_state: 'unknown',
-                                                   },
-                                                 ])
+      expect(provider.get(context, 'foo')).to contain_exactly(
+        include(
+          ipv4_addresses: ['192.168.1.10/24', '192.168.1.11/24'],
+          ipv4_dns: ['1.1.1.1', '8.8.8.8'],
+        ),
+      )
     end
 
     it 'reads routes from connection profile fields' do
       allow(provider).to receive(:list_connections).and_return(['foo'])
-      allow(provider).to receive(:nmcli).with('-t', 'connection', 'show', 'foo').and_return(
-        "ipv4.routes:10.10.0.0/16 10.0.2.1 100 src=10.0.2.10,10.20.0.0/16 10.0.2.1 200\n" \
-        "ipv6.routes:2001:db8:10::/64 2001:db8::1 100 src=2001:db8::10\n",
-      )
+      allow(provider).to receive(:nmcli)
+        .with('-t', 'connection', 'show', 'foo')
+        .and_return(<<~COMMAND_OUTPUT)
+          #{nmcli_defaults.chomp}
+          ipv4.routes:10.10.0.0/16 10.0.2.1 100 src=10.0.2.10,10.20.0.0/16 10.0.2.1 200
+          ipv6.routes:2001:db8:10::/64 2001:db8::1 100 src=2001:db8::10
+        COMMAND_OUTPUT
 
-      expect(provider.get(context, 'foo')).to eq([
-                                                   {
-                                                     ensure: 'present',
-                                                     name: 'foo',
-                                                     type: nil,
-                                                     device: nil,
-                                                     ipv4_method: nil,
-                                                     ipv4_addresses: nil,
-                                                     ipv4_dns: nil,
-                                                     ipv4_dns_search: nil,
-                                                     ipv4_gateway: nil,
-                                                     ipv4_routes: [
-                                                       { 'destination' => '10.10.0.0/16', 'next_hop' => '10.0.2.1', 'metric' => 100, 'source' => '10.0.2.10' },
-                                                       { 'destination' => '10.20.0.0/16', 'next_hop' => '10.0.2.1', 'metric' => 200 },
-                                                     ],
-                                                     ipv6_method: nil,
-                                                     ipv6_addresses: nil,
-                                                     ipv6_dns: nil,
-                                                     ipv6_dns_search: nil,
-                                                     ipv6_gateway: nil,
-                                                     ipv6_routes: [
-                                                       { 'destination' => '2001:db8:10::/64', 'next_hop' => '2001:db8::1', 'metric' => 100, 'source' => '2001:db8::10' },
-                                                     ],
-                                                     general_state: 'unknown',
-                                                   },
-                                                 ])
+      expect(provider.get(context, 'foo')).to contain_exactly(
+        include(
+          ipv4_routes: [
+            { 'destination' => '10.10.0.0/16', 'next_hop' => '10.0.2.1', 'metric' => 100, 'source' => '10.0.2.10' },
+            { 'destination' => '10.20.0.0/16', 'next_hop' => '10.0.2.1', 'metric' => 200 },
+          ],
+          ipv6_routes: [
+            { 'destination' => '2001:db8:10::/64', 'next_hop' => '2001:db8::1', 'metric' => 100, 'source' => '2001:db8::10' },
+          ],
+        ),
+      )
+    end
+
+    it 'reads connection properties with the correct value types' do
+      allow(provider).to receive(:list_connections).and_return(['foo'])
+      allow(provider).to receive(:nmcli)
+        .with('-t', 'connection', 'show', 'foo')
+        .and_return(<<~OUTPUT)
+          connection.autoconnect:no
+          connection.autoconnect-priority:-100
+          ipv4.never-default:yes
+          ipv6.never-default:yes
+        OUTPUT
+
+      expect(provider.get(context, 'foo')).to contain_exactly(
+        include(
+          autoconnect: false,
+          autoconnect_priority: -100,
+          ipv4_never_default: true,
+          ipv6_never_default: true,
+        ),
+      )
     end
   end
 
@@ -217,12 +233,19 @@ RSpec.describe Puppet::Provider::NetworkmanagerConnection::NetworkmanagerConnect
       end.to raise_error(Puppet::Error, %r{requires 'type'})
     end
 
-    it 'creates a connection when resource is absent' do
+    it 'creates a connection with its settings in a single command even when reapply is requested' do
       expect(context).to receive(:notice).with("Creating 'home'")
-      expect(provider).to receive(:nmcli).with('connection', 'add', 'con-name', 'home', 'type', 'wifi', 'ifname', 'wlan0')
-      expect(provider).to receive(:nmcli).with('connection', 'modify', 'home',
-                                               'connection.interface-name', 'wlan0',
-                                               'ipv4.method', 'auto')
+      expect(provider).to receive(:nmcli).with(
+        'connection', 'add', 'con-name', 'home', 'type', 'bridge',
+        'connection.interface-name', 'br-home',
+        'connection.autoconnect', 'true',
+        'connection.autoconnect-priority', '-100',
+        'ipv4.method', 'manual',
+        'ipv4.addresses', '192.0.2.2/24',
+        'ipv4.dns', '192.0.2.53,192.0.2.54',
+        'ipv4.never-default', 'true',
+        'ipv6.method', 'disabled'
+      ).once
 
       provider.set(context, {
                      'home' => {
@@ -230,12 +253,49 @@ RSpec.describe Puppet::Provider::NetworkmanagerConnection::NetworkmanagerConnect
                        should: {
                          name: 'home',
                          ensure: 'present',
-                         type: 'wifi',
-                         device: 'wlan0',
-                         ipv4_method: 'auto',
+                         type: 'bridge',
+                         device: 'br-home',
+                         reapply: true,
+                         autoconnect: true,
+                         autoconnect_priority: -100,
+                         ipv4_method: 'manual',
+                         ipv4_addresses: ['192.0.2.2/24'],
+                         ipv4_dns: ['192.0.2.53', '192.0.2.54'],
+                         ipv4_never_default: true,
+                         ipv6_method: 'disabled',
                        },
                      },
                    })
+    end
+
+    it 'disables autoconnect in the initial creation command when requested' do
+      expect(context).to receive(:notice).with("Creating 'home'")
+      expect(provider).to receive(:nmcli).with('connection', 'add', 'con-name', 'home', 'type', 'bridge', 'connection.autoconnect', 'false')
+
+      provider.set(context, {
+                     'home' => {
+                       is: {},
+                       should: { name: 'home', ensure: 'present', type: 'bridge', autoconnect: false },
+                     },
+                   })
+    end
+
+    it 'validates routes before creating a connection' do
+      expect(context).to receive(:notice).with("Creating 'home'")
+      expect(provider).not_to receive(:nmcli)
+
+      expect do
+        provider.set(context, {
+                       'home' => {
+                         is: {},
+                         should: {
+                           name: 'home', ensure: 'present', type: 'bridge',
+                           ipv4_addresses: ['192.0.2.2/24'],
+                           ipv4_routes: [{ destination: '192.0.2.0/24' }],
+                         },
+                       },
+                     })
+      end.to raise_error(Puppet::Error, %r{connected network '192.0.2.0/24'})
     end
 
     it 'creates a connection when Puppet represents absent as a symbol' do
@@ -259,9 +319,15 @@ RSpec.describe Puppet::Provider::NetworkmanagerConnection::NetworkmanagerConnect
 
     it 'updates a connection when resource exists' do
       expect(context).to receive(:notice).with("Updating 'office'")
-      expect(provider).to receive(:nmcli).with('connection', 'modify', 'office',
-                                               'ipv4.addresses', '10.0.0.10/24,10.0.0.11/24',
-                                               'ipv4.dns', '1.1.1.1,8.8.8.8')
+      expect(provider).to receive(:nmcli).with(
+        'connection', 'modify', 'office',
+        'connection.autoconnect', 'false',
+        'connection.autoconnect-priority', '-100',
+        'ipv4.addresses', '10.0.0.10/24,10.0.0.11/24',
+        'ipv4.dns', '1.1.1.1,8.8.8.8',
+        'ipv4.never-default', 'true',
+        'ipv6.never-default', 'true'
+      )
 
       provider.set(context, {
                      'office' => {
@@ -274,6 +340,10 @@ RSpec.describe Puppet::Provider::NetworkmanagerConnection::NetworkmanagerConnect
                          ensure: 'present',
                          ipv4_addresses: ['10.0.0.10/24', '10.0.0.11/24'],
                          ipv4_dns: ['1.1.1.1', '8.8.8.8'],
+                         ipv4_never_default: true,
+                         ipv6_never_default: true,
+                         autoconnect: false,
+                         autoconnect_priority: -100,
                        },
                      },
                    })
@@ -568,6 +638,22 @@ RSpec.describe Puppet::Provider::NetworkmanagerConnection::NetworkmanagerConnect
                        },
                      },
                    })
+    end
+  end
+
+  describe '#parse_boolean' do
+    it 'rejects unexpected Boolean values' do
+      expect do
+        provider.send(:parse_boolean, { 'foo' => 'invalid' }, 'foo')
+      end.to raise_error(Puppet::Error, %r{Unexpected value})
+    end
+  end
+
+  describe '#parse_integer' do
+    it 'rejects invalid integers' do
+      expect do
+        provider.send(:parse_integer, { 'foo' => 'invalid' }, 'foo')
+      end.to raise_error(Puppet::Error, %r{Unexpected value})
     end
   end
 end

@@ -135,6 +135,28 @@ The `next_hop`, `metric`, and `source` fields are optional. The metric applies
 to the individual route. `source` sets NetworkManager's `src` route attribute
 and selects the preferred source address for traffic using that route.
 
+### Automatic connection and default routes
+
+Control whether a connection activates automatically, its priority relative to
+other eligible connections, and whether it may provide a default route.
+Setting `autoconnect => false` also prevents automatic activation during profile creation.
+New profiles are created with all declared settings in a single command, so
+automatic activation uses the intended configuration from the start.
+
+```puppet
+networkmanager_connection { 'storage':
+  ensure               => present,
+  type                 => '802-3-ethernet',
+  device               => 'enp3s0',
+  ipv4_method          => manual,
+  ipv4_addresses       => ['192.0.2.2/30'],
+  ipv4_never_default   => true,
+  ipv6_never_default   => true,
+  autoconnect          => true,
+  autoconnect_priority => 100,
+}
+```
+
 ### IPv6 connection and routes
 
 ```puppet
@@ -257,8 +279,9 @@ See `test/example.pp` for details.
 
 ## Development status
 
-The provider currently writes supported profile properties with
-`nmcli connection modify` and can optionally execute `nmcli device reapply`.
+The provider writes supported profile properties with `nmcli connection add`
+or `nmcli connection modify`. When updating an existing profile, `reapply => true`
+also runs `nmcli device reapply`; creating a profile does not trigger reapply.
 It does not yet expose every NetworkManager setting or connection type
 specific property.
 
