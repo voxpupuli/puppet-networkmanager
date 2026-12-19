@@ -31,6 +31,7 @@ profiles with Puppet.
 - Optionally generate `NetworkManager.conf` from a hash.
 - Create, update, and remove NetworkManager connection profiles through
   `nmcli`.
+- Activate and deactivate connection profiles with `networkmanager_connection_state`.
 - Manage IPv4 and IPv6 addresses, DNS servers, gateways, and static routes.
 - Reapply profile changes to an active device without reconnecting it. 🔄
 - Reject redundant connected routes and duplicate default-route declarations.
@@ -198,6 +199,25 @@ networkmanager_connection { 'dummy0':
   ipv6_method    => 'disabled',
 }
 ```
+
+### Activate or deactivate a connection
+
+Use `networkmanager_connection_state` to manage a profile's runtime state.
+For example, activate the dummy profile above:
+
+```puppet
+networkmanager_connection_state { 'dummy0':
+  state => active,
+}
+```
+
+Set `state => inactive` to deactivate it without deleting the profile. This
+resource does not change `autoconnect`; use `autoconnect => false` on the
+connection profile to prevent automatic activation.
+
+The profile must exist. When a `networkmanager_connection` resource with the
+same name is in the catalog, Puppet automatically manages it before applying
+the requested state.
 
 ### Remove a connection
 

@@ -34,8 +34,10 @@ identity, validation, and error handling should be addressed.
 - Reads the `src` route attribute back as `source`, allowing Puppet to remain
   idempotent.
 - Keeps `reapply` disabled by default.
-- Uses isolated bridge profiles in acceptance tests instead of modifying the
-  management interface.
+- Manages runtime activation separately from persistent profile settings with
+  `networkmanager_connection_state`.
+- Uses isolated bridge and dummy profiles in acceptance tests instead of
+  modifying the management interface.
 - Has useful provider unit coverage and CI integration for syntax, linting,
   unit tests, and Beaker.
 - Provides concrete AI contribution and network safety rules in `AGENTS.md`.
@@ -119,8 +121,9 @@ tabular output. The shared parser handles escaped colons and backslashes while
 preserving whitespace and empty fields. The connection fact helper also lives
 under the `PuppetX::Voxpupuli::Networkmanager` namespace.
 
-Unit tests cover the parser and all three consumers, and acceptance tests exercise
-profile names containing colons and backslashes.
+Both providers share the connection-name listing helper, including its
+`active_only` option. Unit tests cover the parser and its consumers, and
+acceptance tests exercise profile names containing colons and backslashes.
 
 Remaining improvements:
 
@@ -152,6 +155,12 @@ Potential improvements:
 
 ## Missing test coverage
 
+The connection-state provider has unit coverage for discovery, name filtering,
+escaped names, activation/deactivation, unchanged or omitted state, missing
+profiles, and command failures. Acceptance tests cover creation and activation
+in the same catalog, idempotent activation/deactivation, noop, and switching
+profiles on one device without acting on stale cached state.
+
 Add tests for:
 
 - Invalid IPv4 octets and prefix lengths.
@@ -173,11 +182,6 @@ management, NAT, or SSH interfaces.
 
 Implement features incrementally instead of exposing arbitrary NetworkManager
 properties immediately.
-
-### Connection selection and activation
-
-- Explicit and carefully designed profile activation/deactivation
-- Runtime state management separate from persistent profile management
 
 ### Routing
 

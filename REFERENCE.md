@@ -14,6 +14,7 @@
 ### Resource types
 
 * [`networkmanager_connection`](#networkmanager_connection): a networkmanager_connection type
+* [`networkmanager_connection_state`](#networkmanager_connection_state): Manages whether a NetworkManager connection profile is active.
 
 ## Classes
 
@@ -423,3 +424,63 @@ The name of the NetworkManager connection.
 Data type: `Boolean`
 
 Whether to run an immediate runtime reapply on the device after profile changes.
+
+### <a name="networkmanager_connection_state"></a>`networkmanager_connection_state`
+
+Activates or deactivates an existing connection profile with
+`nmcli connection up` and `nmcli connection down`. Only the runtime state is
+managed. The profile's persistent settings, including `autoconnect`, are not
+changed, so NetworkManager can activate an inactive profile again, for
+example after a reboot, unless `autoconnect => false` is set on the
+`networkmanager_connection` resource.
+
+The profile must already exist. When a `networkmanager_connection` resource
+with the same name is in the catalog, Puppet applies it first.
+
+#### Examples
+
+##### Create a profile and activate it
+
+```puppet
+networkmanager_connection { 'dummy0':
+  ensure      => present,
+  type        => dummy,
+  device      => 'dummy0',
+  autoconnect => false,
+}
+networkmanager_connection_state { 'dummy0':
+  state => active,
+}
+```
+
+##### Deactivate an existing profile without deleting it
+
+```puppet
+networkmanager_connection_state { 'storage':
+  state => inactive,
+}
+```
+
+#### Properties
+
+The following properties are available in the `networkmanager_connection_state` type.
+
+##### `state`
+
+Data type: `Optional[Enum[active, inactive]]`
+
+Desired runtime activation state.
+
+#### Parameters
+
+The following parameters are available in the `networkmanager_connection_state` type.
+
+* [`name`](#-networkmanager_connection_state--name)
+
+##### <a name="-networkmanager_connection_state--name"></a>`name`
+
+namevar
+
+Data type: `String`
+
+The name of the NetworkManager connection profile.
