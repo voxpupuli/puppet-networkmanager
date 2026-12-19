@@ -94,6 +94,9 @@ If they cannot run locally, report that limitation explicitly.
   behavior in the body when needed.
 - Do not commit generated, temporary, commented-out, or unrelated files.
 - Update `README.md` when public usage or behavior changes.
+- Review `TODO.md` when implementing changes: remove completed items and update
+  partially completed items to describe the remaining work. Limit edits to
+  entries affected by the change.
 - Do not bump versions or prepare releases unless explicitly requested.
 - Before committing, inspect the staged diff and ensure unrelated human changes
   are not included.

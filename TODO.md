@@ -73,13 +73,14 @@ as the following pass the Puppet type pattern:
 ```
 
 Most IPv6 properties currently accept any non-empty string. Provider validation
-also validates addresses only indirectly in some route-related code paths.
+checks route source addresses and their address family, but validates interface
+addresses and route destinations only when routes are configured.
 
 Required improvements:
 
 - Validate all addresses with `IPAddr`.
 - Validate IPv4 octets and IPv4/IPv6 prefix ranges.
-- Validate gateways, DNS servers, next hops, route sources, and destinations.
+- Extend validation to gateways, DNS servers, next hops, and all interface addresses.
 - Ensure every value belongs to the expected address family.
 - Run validation independently of whether routes are configured.
 - Consider reusable Puppet data type aliases for IPv4 and IPv6 values.
@@ -165,8 +166,8 @@ Add tests for:
 
 - Invalid IPv4 octets and prefix lengths.
 - Invalid IPv6 addresses and prefix lengths.
-- Incorrect address families for gateways, DNS servers, next hops, and route
-  sources.
+- Incorrect address families for gateways, DNS servers, and next hops, plus
+  IPv6 sources in IPv4 routes (the reverse is already tested).
 - A route `source` that is not one of the configured local addresses.
 - Duplicate NetworkManager connection names.
 - Changes to the type of an existing profile.
@@ -220,11 +221,7 @@ security-sensitive behavior.
 
 ### Short term
 
-1. Add `CHANGELOG.md`.
-2. Regenerate `REFERENCE.md`.
-3. Correct the Puppet Strings warning.
-4. Correct the release project name in `Rakefile`.
-5. Add complete IP address validation and focused tests.
+1. Add complete IP address validation and focused tests.
 
 ### Before production readiness
 
