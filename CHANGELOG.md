@@ -4,6 +4,35 @@ All notable changes to this project will be documented in this file.
 Each new release typically also includes the latest modulesync defaults.
 These should not affect the functionality of the module.
 
+## [v0.2.0](https://github.com/voxpupuli/puppet-networkmanager/tree/v0.2.0) (2026-12-20)
+
+[Full Changelog](https://github.com/voxpupuli/puppet-networkmanager/compare/v0.1.0...v0.2.0)
+
+**Implemented enhancements:**
+
+- Add `networkmanager_connection_state` resource [\#26](https://github.com/voxpupuli/puppet-networkmanager/pull/26) ([alexjfisher](https://github.com/alexjfisher))
+- Add NetworkManager connection properties [\#23](https://github.com/voxpupuli/puppet-networkmanager/pull/23) ([alexjfisher](https://github.com/alexjfisher))
+- Add `dummy` to the list of allowed `type`s [\#20](https://github.com/voxpupuli/puppet-networkmanager/pull/20) ([alexjfisher](https://github.com/alexjfisher))
+- Add Debian 12 and 13 support [\#16](https://github.com/voxpupuli/puppet-networkmanager/pull/16) ([bwitt](https://github.com/bwitt))
+- Update requirements to allow OpenVox 9 [\#13](https://github.com/voxpupuli/puppet-networkmanager/pull/13) ([sebastianrakel](https://github.com/sebastianrakel))
+- replace deprecated calls with Facter::Core::Execution [\#11](https://github.com/voxpupuli/puppet-networkmanager/pull/11) ([corporate-gadfly](https://github.com/corporate-gadfly))
+- Add NetworkManager DNS search config items. [\#10](https://github.com/voxpupuli/puppet-networkmanager/pull/10) ([plazonic](https://github.com/plazonic))
+
+**Fixed bugs:**
+
+- Connection names containing `:` or `\` are not parsed correctly [\#24](https://github.com/voxpupuli/puppet-networkmanager/issues/24)
+- Handle escaped values in nmcli tabular output [\#25](https://github.com/voxpupuli/puppet-networkmanager/pull/25) ([alexjfisher](https://github.com/alexjfisher))
+- Dont quote values in `NetworkManager.conf` [\#22](https://github.com/voxpupuli/puppet-networkmanager/pull/22) ([bwitt](https://github.com/bwitt))
+- Fix `package_name` for RedHat [\#14](https://github.com/voxpupuli/puppet-networkmanager/pull/14) ([bwitt](https://github.com/bwitt))
+
+**Merged pull requests:**
+
+- Correct outdated TODO entries [\#27](https://github.com/voxpupuli/puppet-networkmanager/pull/27) ([alexjfisher](https://github.com/alexjfisher))
+- Remove resource property defaults [\#21](https://github.com/voxpupuli/puppet-networkmanager/pull/21) ([alexjfisher](https://github.com/alexjfisher))
+- docs: Add additional badges for build status, release, and Puppet Forge metrics in README [\#9](https://github.com/voxpupuli/puppet-networkmanager/pull/9) ([rwaffen](https://github.com/rwaffen))
+- docs: enhance documentation [\#8](https://github.com/voxpupuli/puppet-networkmanager/pull/8) ([rwaffen](https://github.com/rwaffen))
+- feat: Add TODO [\#7](https://github.com/voxpupuli/puppet-networkmanager/pull/7) ([rwaffen](https://github.com/rwaffen))
+
 ## [v0.1.0](https://github.com/voxpupuli/puppet-networkmanager/tree/v0.1.0) (2026-06-26)
 
 [Full Changelog](https://github.com/voxpupuli/puppet-networkmanager/compare/ac4bf347f7f4cad1141d3054b1c4b0801fbb3175...v0.1.0)
